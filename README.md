@@ -1,15 +1,22 @@
-# Sidecar Pattern Implementation
+# Centralized Logging and Metrics: Sidecar Pattern Demo
 
-## Overview
-This project demonstrates centralized logging and metrics using the sidecar pattern in Docker.
+This project demonstrates the **Sidecar Pattern** by implementing centralized logging and metrics collection for a multi-service architecture using Docker Compose.
 
-## Services
-1. **App Service**: Generic Go service (User, Product, Order).
-2. **Logging Sidecar**: Python script that tails logs and forwards them to the aggregator.
-3. **Metrics Sidecar**: Python script that scrapes app metrics, adds labels, and exposes them.
-4. **Log Aggregator**: Mock service to receive logs.
+## 🏗️ Architecture Overview
 
-## Usage
-1. Run `docker-compose up --build`
-2. Verify Logs: `curl http://localhost:8080/logs`
-3. Verify Metrics: `curl http://localhost:9101/metrics`
+The system consists of three application services (`user-service`, `product-service`, `order-service`). Each application service is paired with two sidecars:
+1.  **Logging Sidecar:** Tails the application's local log file, enriches the JSON entries with `service_name` and `environment`, and forwards them to a centralized aggregator.
+2.  **Metrics Sidecar:** Periodically scrapes the application's raw `/metrics` endpoint, injects identifying labels, and exposes them on a dedicated port for Prometheus to consume.
+
+*Crucially, the application code remains completely agnostic to the observability infrastructure, adhering to the principle of separation of concerns.*
+
+## 🚀 Setup and Execution
+
+### Prerequisites
+* Docker and Docker Compose installed.
+
+### Running the Stack
+1. Clone the repository and navigate to the project directory.
+2. Build and start the containers in detached mode:
+   ```bash
+   docker-compose up --build -d
