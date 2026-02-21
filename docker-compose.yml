@@ -1,0 +1,127 @@
+version: '3.8'
+
+services:
+  log-aggregator:
+    build: ./log-aggregator
+    ports: ["8080:8080"]
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080/logs"]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+
+  # --- USER SERVICE ---
+  user-service:
+    build: ./app-service
+    environment:
+      - SERVICE_NAME=user-service
+      - PORT=3000
+    volumes:
+      - user_logs:/var/log/app
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  user-logging-sidecar:
+    build: ./log-sidecar
+    volumes:
+      - user_logs:/var/log/app:ro
+    environment:
+      - SERVICE_NAME=user-service
+      - ENVIRONMENT=development
+      - LOG_AGGREGATOR_URL=http://log-aggregator:8080/logs
+    depends_on:
+      user-service:
+        condition: service_healthy
+
+  user-metrics-sidecar:
+    build: ./metrics-sidecar
+    environment:
+      - SERVICE_NAME=user-service
+      - ENVIRONMENT=development
+      - APP_METRICS_URL=http://user-service:3000/metrics
+    ports: ["9101:9100"]
+    depends_on:
+      user-service:
+        condition: service_healthy
+
+  # --- PRODUCT SERVICE ---
+  product-service:
+    build: ./app-service
+    environment:
+      - SERVICE_NAME=product-service
+      - PORT=3000
+    volumes:
+      - product_logs:/var/log/app
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  product-logging-sidecar:
+    build: ./log-sidecar
+    volumes:
+      - product_logs:/var/log/app:ro
+    environment:
+      - SERVICE_NAME=product-service
+      - ENVIRONMENT=development
+      - LOG_AGGREGATOR_URL=http://log-aggregator:8080/logs
+    depends_on:
+      product-service:
+        condition: service_healthy
+
+  product-metrics-sidecar:
+    build: ./metrics-sidecar
+    environment:
+      - SERVICE_NAME=product-service
+      - ENVIRONMENT=development
+      - APP_METRICS_URL=http://product-service:3000/metrics
+    ports: ["9102:9100"]
+    depends_on:
+      product-service:
+        condition: service_healthy
+
+  # --- ORDER SERVICE ---
+  order-service:
+    build: ./app-service
+    environment:
+      - SERVICE_NAME=order-service
+      - PORT=3000
+    volumes:
+      - order_logs:/var/log/app
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  order-logging-sidecar:
+    build: ./log-sidecar
+    volumes:
+      - order_logs:/var/log/app:ro
+    environment:
+      - SERVICE_NAME=order-service
+      - ENVIRONMENT=development
+      - LOG_AGGREGATOR_URL=http://log-aggregator:8080/logs
+    depends_on:
+      order-service:
+        condition: service_healthy
+
+  order-metrics-sidecar:
+    build: ./metrics-sidecar
+    environment:
+      - SERVICE_NAME=order-service
+      - ENVIRONMENT=development
+      - APP_METRICS_URL=http://order-service:3000/metrics
+    ports: ["9103:9100"]
+    depends_on:
+      order-service:
+        condition: service_healthy
+
+volumes:
+  user_logs:
+  product_logs:
+  order_logs:
